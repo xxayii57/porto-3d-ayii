@@ -292,6 +292,15 @@
   .pf-contact p { font-size: 16px; line-height: 1.7; font-weight: 600; color: #cbd5e1; margin: 0 0 20px; }
   .pf-contact .pf-links { margin: 20px 0 0; font-size: 14.5px; font-weight: 700; color: #94a3b8; }
   .pf-contact .pf-links a { color: #e2e8f0; text-decoration: underline; text-underline-offset: 3px; }
+  .pf-contact .pf-visitor-count {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin: 16px 0 0; padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    font-size: 13.5px; line-height: 1.4; font-weight: 700; color: #e2e8f0;
+  }
+  .pf-contact .pf-visitor-count[hidden] { display: none; }
   #list .foot { margin-top: 26px; font-size: 13px; color: #64748b; font-weight: 700; line-height: 1.7; }
   @media (max-width: 640px) {
     .pf-grid { grid-template-columns: 1fr; }
@@ -549,6 +558,7 @@
         <a href="https://intim.my.id" target="_blank" rel="noopener">intim.my.id</a> &bull;
         <a href="https://xxayii.my.id" target="_blank" rel="noopener">xxayii.my.id</a>
       </p>
+      <p class="pf-visitor-count" id="visitorCount" hidden>👀 Sudah dikunjungi <span id="visitorCountNum"></span> kali</p>
     </section>
 
     <p class="foot">Semua produk di atas jalan di server hemat biaya (STB di rumah + Cloudflare Tunnel + PM2), bukan sewa server mahal. Makanya harganya bisa murah buat UMKM dan kreator kecil.</p>
@@ -1879,5 +1889,34 @@
   requestAnimationFrame(frame);
 })();
 </script>
+<script>
+(function () {
+  "use strict";
+  var counted = false;
+  try {
+    counted = !!window.sessionStorage.getItem("portoCounted");
+  } catch (e) {
+    counted = false;
+  }
+  fetch(counted ? "/api/count?peek=1" : "/api/count")
+    .then(function (res) {
+      if (!res.ok) throw new Error("count unavailable");
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || typeof data.count !== "number" || !isFinite(data.count)) return;
+      if (!counted) {
+        try {
+          window.sessionStorage.setItem("portoCounted", "1");
+        } catch (e) { /* abaikan: counter tetap tampil */ }
+      }
+      document.getElementById("visitorCountNum").textContent =
+        (100 + data.count).toLocaleString("id-ID");
+      document.getElementById("visitorCount").hidden = false;
+    })
+    .catch(function () { /* di luar Vercel / API gagal: chip tetap tersembunyi */ });
+})();
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
